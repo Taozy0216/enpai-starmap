@@ -1,0 +1,22 @@
+[
+  {
+    "id": "admin001",
+    "email": "admin@admin.com",
+    "password": "$2a$10$a4I8YyIRSHFdoHEQi9jRyeVRAWYIZ6r9o8v.Xocz1xzfQu.5WwA0i",
+    "name": "管理员",
+    "role": "admin",
+    "organization": "恩派公益",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "lastLogin": "2026-05-11T09:55:13.951Z"
+  },
+  {
+    "id": "user_1778493027303_qgqktlajb",
+    "email": "test@test.com",
+    "password": "$2a$10$4bLRS0VML6w45FTYXqkkRem9Br2OihQLuJ5brY9KOZW9chdFQvykm",
+    "name": "测试用户",
+    "organization": "",
+    "role": "user",
+    "createdAt": "2026-05-11T09:50:27.417Z",
+    "lastLogin": "2026-05-11T09:50:27.421Z"
+  }
+]

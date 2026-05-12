@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恩派公益星图 - 管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #f1f5f9; color: #1e293b; }
+        .header { background: linear-gradient(135deg, #1e3a5f, #2563eb); color: white; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 22px; }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.1); text-align: center; }
+        .stat-card .num { font-size: 36px; font-weight: 700; color: #2563eb; }
+        .stat-card .label { color: #64748b; font-size: 13px; margin-top: 5px; }
+        .panel { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.1); overflow: hidden; }
+        .panel-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+        th { background: #f8fafc; color: #64748b; font-weight: 600; }
+        .badge { padding: 3px 8px; border-radius: 10px; font-size: 11px; }
+        .badge-admin { background: #fef3c7; color: #92400e; }
+        .badge-user { background: #dbeafe; color: #1e40af; }
+        .btn { padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-outline { background: white; color: #2563eb; border: 1px solid #2563eb; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 9999; display: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>🔧 恩派公益星图 - 管理后台</h1>
+            <span style="opacity:.7;font-size:12px;">用户管理</span>
+        </div>
+        <button class="btn btn-outline" onclick="location.href='/'">← 返回地图</button>
+    </div>
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card"><div class="num" id="statUsers">-</div><div class="label">注册用户</div></div>
+            <div class="stat-card"><div class="num" id="statAdmins">-</div><div class="label">管理员</div></div>
+            <div class="stat-card"><div class="num" id="statEntrepreneurs">-</div><div class="label">创业者数据</div></div>
+            <div class="stat-card"><div class="num" id="statRecent">-</div><div class="label">7天内新增</div></div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <span>📋 用户列表</span>
+                <button class="btn btn-outline" onclick="loadUsers()">刷新</button>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>姓名</th><th>邮箱</th><th>角色</th><th>组织</th><th>注册时间</th><th>最后登录</th><th>操作</th></tr>
+                </thead>
+                <tbody id="userTable"><tr><td colspan="7" style="text-align:center;color:#94a3b8;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const token = localStorage.getItem('enpai_star_map_token');
+        if (!token) { alert('请先登录管理员账号'); location.href = '/'; }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
+                const data = await res.json();
+                if (!data.success) { alert('需要管理员权限'); location.href = '/'; return; }
+                
+                const tbody = document.getElementById('userTable');
+                tbody.innerHTML = data.users.map(u => `
+                    <tr>
+                        <td>${u.name}</td>
+                        <td>${u.email}</td>
+                        <td><span class="badge badge-${u.role}">${u.role === 'admin' ? '管理员' : '用户'}</span></td>
+                        <td>${u.organization || '-'}</td>
+                        <td>${new Date(u.createdAt).toLocaleDateString()}</td>
+                        <td>${u.lastLogin ? new Date(u.lastLogin).toLocaleDateString() : '-'}</td>
+                        <td>${u.role !== 'admin' ? `<button class="btn btn-danger" onclick="deleteUser('${u.id}','${u.email}')">删除</button>` : '-'}</td>
+                    </tr>
+                `).join('');
+            } catch(e) { alert('加载失败: ' + e.message); }
+        }
+
+        async function deleteUser(id, email) {
+            if (!confirm('确定删除 ' + email + ' ?')) return;
+            try {
+                const res = await fetch('/api/admin/users/' + id, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await res.json();
+                showToast(data.message);
+                loadUsers();
+                loadStats();
+            } catch(e) { showToast('删除失败'); }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/admin/stats', { headers: { 'Authorization': 'Bearer ' + token } });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('statUsers').textContent = data.stats.totalUsers;
+                    document.getElementById('statAdmins').textContent = data.stats.adminCount;
+                    document.getElementById('statEntrepreneurs').textContent = data.stats.totalEntrepreneurs;
+                    document.getElementById('statRecent').textContent = data.stats.recentRegistrations;
+                }
+            } catch(e) {}
+        }
+
+        loadUsers();
+        loadStats();
+    </script>
+</body>
+</html>
